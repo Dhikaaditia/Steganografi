@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PIXELVEIL: sisipkan, baca, dan analisis pesan tersembunyi di dalam gambar dengan steganografi LSB.">
+  <title>PIXELVEIL — Steganography &amp; Image Analysis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+  <style>
+:root{--bg:#f6f5ee;--ink:#1c1e1a;--mut:#6b6f64;--line:#dedcd0;--lime:#c6f135;--lime-d:#a9d618;--forest:#12301d;--paper:#fffffb;--r:18px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Bricolage Grotesque","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.container{width:min(1180px,100% - 40px);margin-inline:auto}
+a{color:inherit}
+h1,h2,h3{line-height:1.05;letter-spacing:-.035em;margin:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:rgba(246,245,238,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.04em;font-size:1.15rem;text-decoration:none}
+.logo-mark{display:grid;grid-template-columns:repeat(3,7px);gap:2px}
+.logo-mark i{width:7px;height:7px;background:var(--ink);border-radius:1px}
+.logo-mark i:nth-child(2),.logo-mark i:nth-child(6),.logo-mark i:nth-child(7){background:var(--lime-d)}
+.logo-mark i:nth-child(4),.logo-mark i:nth-child(8){background:transparent}
+.links{display:flex;align-items:center;gap:6px;list-style:none;margin:0;padding:0}
+.links a{display:block;padding:8px 14px;border-radius:99px;text-decoration:none;font-weight:500;font-size:.95rem;color:#3b3e36;transition:background .2s}
+.links a:hover{background:#e9e8dc}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border:1.5px solid var(--ink);border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;transition:transform .18s,background .18s,box-shadow .18s}
+.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 4px 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--lime);border-color:var(--ink)}
+.btn.dark{background:var(--ink);color:var(--paper)}
+.nav .btn{padding:9px 18px;background:var(--ink);color:var(--paper)}
+.menu-btn{display:none;width:44px;height:44px;border:1.5px solid var(--ink);border-radius:12px;background:none;cursor:pointer}
+.menu-btn span{display:block;width:18px;height:2px;background:var(--ink);margin:4px auto}
+/* hero */
+.hero{padding:72px 0 56px;display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
+.hero h1{font-size:clamp(2.8rem,6.4vw,5.6rem);font-weight:800}
+.hero h1 span{display:block;background:linear-gradient(transparent 62%,var(--lime) 62% 92%,transparent 92%);width:fit-content}
+.hero p.lead{max-width:30em;margin:24px 0 32px;font-size:1.12rem;color:#464a40}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.trust{margin-top:30px;color:var(--mut);font-size:.9rem}
+/* hero visual */
+.vis{position:relative;background:var(--forest);border-radius:28px;padding:20px;color:#e8f0dc;box-shadow:12px 12px 0 var(--lime)}
+.vis-bar{display:flex;justify-content:space-between;font-size:.8rem;color:#9bb08c;margin-bottom:14px}
+.vis-bar b{color:var(--lime);font-weight:600}
+.pgrid{display:grid;grid-template-columns:repeat(16,1fr);gap:3px}
+.pgrid i{aspect-ratio:1;border-radius:2px;background:var(--c);transition:background .35s,transform .35s}
+.pgrid i.hit{background:var(--lime);transform:scale(.8)}
+.bitline{margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.28);font:500 .9rem ui-monospace,Consolas,monospace;letter-spacing:.08em;overflow:hidden;white-space:nowrap}
+.bitline b{color:var(--lime)}
+.vis-tag{position:absolute;right:-10px;top:-14px;background:var(--lime);color:var(--ink);padding:6px 14px;border-radius:99px;font-weight:700;font-size:.85rem;transform:rotate(4deg)}
+/* sections */
+section.s{padding:96px 0}
+.head{max-width:40rem;margin-bottom:48px}
+.head h2{font-size:clamp(2rem,4vw,3.2rem);font-weight:800}
+.head p{color:var(--mut);margin:14px 0 0;font-size:1.05rem}
+/* showcase */
+.show{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.fc{border:1.5px solid var(--ink);border-radius:var(--r);padding:28px;background:var(--paper);display:flex;flex-direction:column;gap:14px;transition:transform .25s}
+.fc:hover{transform:translateY(-4px)}
+.fc h3{font-size:1.6rem}.fc p{margin:0;color:#4b4f45}
+.fc.a{grid-column:span 7;background:var(--lime)}
+.fc.b{grid-column:span 5}
+.fc.c{grid-column:span 12;flex-direction:row;align-items:center;gap:40px;background:var(--forest);color:#e8f0dc;border-color:var(--forest)}
+.fc.c p{color:#b9c9ab}.fc.c>div{flex:1}
+.fc a{margin-top:auto;font-weight:700;text-decoration:none;border-bottom:2px solid currentColor;width:fit-content}
+.mini{background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:14px;font:.85rem ui-monospace,Consolas,monospace;color:var(--ink)}
+.mini .ln{display:flex;justify-content:space-between;padding:3px 0}
+.mini .hl{background:var(--lime);padding:0 4px;border-radius:3px}
+.bars{display:flex;align-items:end;gap:6px;height:90px;flex:1}
+.bars i{flex:1;background:var(--lime);border-radius:4px 4px 0 0;height:var(--h)}
+/* how */
+.how{background:var(--paper);border-block:1.5px solid var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden}
+.step{padding:28px;border-right:1.5px solid var(--ink)}.step:last-child{border:0}
+.step .n{font-weight:800;font-size:3.2rem;letter-spacing:-.06em;color:var(--lime-d);line-height:1}
+.step h3{font-size:1.35rem;margin:10px 0 8px}.step p{margin:0 0 20px;color:#4b4f45}
+.ill{height:120px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.ill .g{display:grid;grid-template-columns:repeat(8,12px);gap:3px}
+.ill .g i{width:12px;height:12px;background:#cfcdbf;border-radius:2px}
+.ill .g i.l{background:var(--lime-d)}
+.ill .bit{font:600 1.1rem ui-monospace,Consolas,monospace;letter-spacing:.12em}
+.ill .bit b{background:var(--lime);padding:0 3px;border-radius:3px}
+/* tech */
+.tech{background:var(--forest);color:#e8f0dc}
+.tech .head p{color:#a9bb9b}
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#2c4a36;border:1px solid #2c4a36;border-radius:var(--r);overflow:hidden}
+.t{background:var(--forest);padding:26px;transition:background .25s}
+.t:hover{background:#183a26}
+.t h3{font-size:1.2rem;color:var(--lime);margin-bottom:8px}
+.t p{margin:0;color:#b9c9ab;font-size:.95rem}
+.t code{color:var(--lime);font-size:.88rem}
+.note-box{margin-top:24px;padding:20px 24px;border:1.5px solid var(--lime);border-radius:var(--r);display:flex;gap:16px;align-items:flex-start}
+.note-box b{color:var(--lime);white-space:nowrap}
+.note-box p{margin:0;color:#d4e0c8}
+/* analyzer demo */
+.demo{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:start}
+.cmp{position:relative;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden;background:var(--ink);touch-action:none}
+.cmp canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.cmp .top{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+.cmp .top canvas{height:100%}
+.cmp .lab{position:absolute;top:12px;padding:4px 12px;border-radius:99px;background:var(--paper);font-size:.8rem;font-weight:700;border:1.5px solid var(--ink)}
+.cmp .l1{left:12px}.cmp .l2{right:12px;background:var(--lime)}
+.cmp input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.cmp .hd{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--lime);pointer-events:none}
+.cmp .hd::after{content:"";position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:var(--lime);border:2px solid var(--ink)}
+.cmp:focus-within{outline:2px solid var(--ink);outline-offset:3px}
+.msg{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+.msg input[type=text]{flex:1 1 200px;padding:11px 16px;border:1.5px solid var(--ink);border-radius:99px;background:var(--paper);font:inherit}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{padding:18px;border:1.5px solid var(--ink);border-radius:14px;background:var(--paper)}
+.kpi:first-child{background:var(--lime)}
+.kpi span{display:block;font-size:.85rem;color:#4b4f45;font-weight:600}
+.kpi strong{display:block;font-size:2rem;letter-spacing:-.05em;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi small{color:var(--mut);font-size:.8rem}
+.kpis+p{color:var(--mut);font-size:.88rem;margin:14px 0 0}
+/* cta */
+.cta{margin:0 0 72px;background:var(--lime);border:1.5px solid var(--ink);border-radius:32px;padding:72px 32px;text-align:center;position:relative;overflow:hidden}
+.cta h2{font-size:clamp(2.1rem,5vw,4rem);font-weight:800;max-width:14em;margin:0 auto 18px}
+.cta p{max-width:32rem;margin:0 auto 28px;color:#2c3320}
+footer.ft{border-top:1.5px solid var(--ink);padding:44px 0 36px}
+.ft-in{display:flex;flex-wrap:wrap;gap:32px;justify-content:space-between}
+.ft p{max-width:26rem;color:var(--mut);margin:12px 0 0;font-size:.92rem}
+.ft ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;padding:0}
+.ft a{text-decoration:none;font-weight:500}.ft a:hover{text-decoration:underline}
+.copy{width:100%;color:var(--mut);font-size:.82rem}
+/* ===== APP ===== */
+.app-top{padding:40px 0 8px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px}
+.app-top h1{font-size:clamp(1.9rem,3.6vw,2.8rem);font-weight:800}
+.app-top p{margin:6px 0 0;color:var(--mut)}
+.tabs{display:flex;gap:4px;padding:5px;border:1.5px solid var(--ink);border-radius:99px;background:var(--paper)}
+.tab{padding:9px 18px;border:0;border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;transition:background .2s}
+.tab:hover{background:#ecebdf}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--lime)}
+.panel-head{margin:28px 0 18px}.panel-head h2{font-size:1.7rem;font-weight:800}.panel-head p{margin:4px 0 0;color:var(--mut)}
+.grid{display:grid;gap:18px}.two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:22px}
+.card{min-width:0;padding:24px;background:var(--paper);border:1.5px solid var(--ink);border-radius:var(--r)}
+.card h3{margin:0 0 10px;font-size:1.05rem;letter-spacing:-.02em}
+.card figure+h3,.card .dropzone+h3{margin-top:22px}
+.dropzone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:120px;padding:22px 14px;border:2px dashed #9a9a88;border-radius:14px;text-align:center;cursor:pointer;transition:.2s}
+.dropzone:hover,.dropzone.drag,.dropzone:focus-within{border-color:var(--ink);background:#f1f9d2}
+.dropzone input{position:absolute;width:1px;height:1px;opacity:0}
+.dz-title{font-weight:700}.dz-hint{font-size:.82rem;color:var(--mut)}
+.preview{margin:14px 0 0}
+.preview canvas,.preview img{display:block;max-width:100%;max-height:340px;margin-inline:auto;border-radius:10px;border:1px solid var(--line);background:repeating-conic-gradient(#e6e5da 0 25%,#f3f2ea 0 50%) 0/16px 16px}
+.preview figcaption{margin-top:8px;font-size:.82rem;color:var(--mut);text-align:center;overflow-wrap:anywhere}
+textarea,select{width:100%;padding:11px 14px;border:1.5px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{resize:vertical}
+.card .btn{width:100%;margin-top:12px;border-radius:12px}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px}.btn-row .btn{flex:1 1 160px;width:auto}
+.capacity{margin:10px 0;font-size:.84rem;color:var(--mut)}.capacity p{margin:6px 0 0}
+.capacity.over p{color:#b3261e;font-weight:600}
+.meter{height:8px;border-radius:8px;background:#e4e3d6;overflow:hidden}
+.meter span{display:block;width:0;height:100%;background:var(--lime-d);transition:width .3s}
+.capacity.over .meter span{background:#d9392f}
+.alert{margin:12px 0 0;padding:11px 14px;border-radius:12px;border:1.5px solid;font-size:.92rem}
+.alert.error{background:#fde8e6;border-color:#d9392f;color:#7a1710}
+.alert.warn{background:#fff3cf;border-color:#c99a14;color:#5e4600}
+.alert.success{background:#e8f8c2;border-color:#7ba90a;color:#2d4300}
+.alert.info{background:#eef1e4;border-color:var(--ink);color:var(--ink)}
+.empty{padding:60px 16px;margin:0;border:2px dashed #b9b8a8;border-radius:14px;color:var(--mut);text-align:center}
+.stat{display:flex;flex-direction:column;min-width:0;padding:16px;background:var(--ink);color:var(--paper);border-radius:var(--r)}
+.stat span{font-size:.82rem;font-weight:600;color:var(--lime)}
+.stat strong{font-size:1.5rem;letter-spacing:-.04em;overflow-wrap:anywhere}
+.stat small{color:#aeb3a4}
+#compare-result>.card{margin-top:18px}
+.controls{display:flex;flex-wrap:wrap;align-items:end;gap:16px;margin-bottom:14px}
+.controls label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--mut)}
+.controls .check{flex-direction:row;align-items:center;gap:8px;padding-bottom:8px}
+.diff-wrap{overflow:auto;max-height:520px;border-radius:10px;background:#000}
+#diff-canvas{display:block;max-width:100%;margin-inline:auto;image-rendering:pixelated}
+#diff-canvas.zoomed{max-width:none;margin:0}
+.note{margin:10px 0 0;font-size:.85rem;color:var(--mut)}
+.about{margin-top:28px}.about h2{margin:0 0 8px;font-size:1.2rem}
+.bits{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:var(--forest);color:#e8f0dc;overflow-x:auto;white-space:nowrap;margin:12px 0}
+.bits b{color:var(--lime)}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
+@media(max-width:900px){
+ .hero,.demo{grid-template-columns:1fr}.hero{padding-top:44px;gap:40px}
+ .fc.a,.fc.b{grid-column:span 12}.fc.c{flex-direction:column;align-items:stretch;gap:20px}
+ .steps{grid-template-columns:1fr}.step{border-right:0;border-bottom:1.5px solid var(--ink)}.step:last-child{border:0}
+ .tg{grid-template-columns:1fr 1fr}
+ .menu-btn{display:block}
+ .links{position:absolute;top:68px;left:0;right:0;flex-direction:column;align-items:stretch;background:var(--bg);padding:12px 20px 20px;border-bottom:1.5px solid var(--ink);display:none}
+ .links.open{display:flex}.links a{padding:12px 14px}
+ .two{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ section.s{padding:64px 0}
+}
+@media(max-width:560px){.tg{grid-template-columns:1fr}.tabs{width:100%;overflow-x:auto}.tab{flex:1;white-space:nowrap;padding:9px 10px;font-size:.85rem}.card{padding:18px}.vis{box-shadow:7px 7px 0 var(--lime)}.note-box{flex-direction:column;gap:6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+
+  </style>
+</head>
+<body>
+<header class="nav">
+  <div class="container nav-in">
+    <a class="logo" href="#home" aria-label="PIXELVEIL beranda"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>PIXELVEIL</a>
+    <button class="menu-btn" id="menu-btn" aria-label="Buka menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>
+    <ul class="links" id="nav-links">
+      <li><a href="#home">Home</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how">How It Works</a></li>
+      <li><a href="#analyzer">Image Analyzer</a></li>
+      <li><a class="btn" href="#app">Launch App</a></li>
+    </ul>
+  </div>
+</header>
+
+<div id="landing">
+<main id="home">
+  <div class="container hero">
+    <div>
+      <h1>Hide Your Message.<span>Reveal the Invisible.</span></h1>
+      <p class="lead">PIXELVEIL lets you embed hidden messages inside images using steganography technology. Explore, encode, decode, and analyze your images in one place.</p>
+      <div class="row"><a class="btn" href="#features">Explore Features</a><a class="btn primary" href="#app">Launch PIXELVEIL</a></div>
+      <p class="trust">Semua proses berjalan di browser Anda. Tidak ada gambar yang diunggah ke server.</p>
+    </div>
+    <div class="vis" aria-hidden="true">
+      <span class="vis-tag">pesan tersembunyi</span>
+      <div class="vis-bar"><span>gambar.png · 16 × 10 px</span><b id="vis-count">0 piksel diubah</b></div>
+      <div class="pgrid" id="pgrid"></div>
+      <div class="bitline" id="bitline">01001000 01001001</div>
+    </div>
+  </div>
+
+  <section class="s" id="features">
+    <div class="container">
+      <div class="head reveal"><h2>Tiga alat, satu alur kerja.</h2><p>Sisipkan, baca kembali, lalu ukur seberapa besar perubahannya. Semuanya memakai satu algoritma LSB yang sama.</p></div>
+      <div class="show">
+        <article class="fc a reveal">
+          <h3>Encode</h3><p>Menyisipkan pesan teks ke dalam gambar dengan metode LSB. Kapasitas dihitung otomatis dan hasilnya diverifikasi sebelum diunduh.</p>
+          <div class="mini" aria-hidden="true"><div class="ln"><span>R asli</span><span>1011010<b class="hl">0</b></span></div><div class="ln"><span>bit pesan</span><span class="hl">1</span></div><div class="ln"><span>R hasil</span><span>1011010<b class="hl">1</b></span></div></div>
+          <a href="#encode">Buka Encode</a>
+        </article>
+        <article class="fc b reveal">
+          <h3>Decode</h3><p>Mengekstrak pesan tersembunyi dari gambar yang telah diproses, lengkap dengan pemeriksaan CRC-32 untuk mendeteksi data rusak.</p>
+          <div class="mini" aria-hidden="true"><div class="ln"><span>penanda</span><span class="hl">SLAB</span></div><div class="ln"><span>panjang</span><span>12 byte</span></div><div class="ln"><span>CRC-32</span><span>cocok</span></div></div>
+          <a href="#decode">Buka Decode</a>
+        </article>
+        <article class="fc c reveal">
+          <div><h3>Image Analyzer</h3><p>Membandingkan gambar asli dan gambar hasil steganografi menggunakan MSE, PSNR, kemiripan piksel, dan peta perbedaan yang bisa diperbesar.</p><p><a href="#compare" style="color:var(--lime)">Buka Image Analyzer</a></p></div>
+          <div class="bars" aria-hidden="true" style="min-height:90px"><i style="--h:30%"></i><i style="--h:55%"></i><i style="--h:40%"></i><i style="--h:80%"></i><i style="--h:62%"></i><i style="--h:95%"></i><i style="--h:48%"></i><i style="--h:70%"></i></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="s how" id="how">
+    <div class="container">
+      <div class="head reveal"><h2>Dari gambar biasa ke gambar berpesan dalam tiga langkah.</h2></div>
+      <div class="steps reveal">
+        <div class="step"><div class="n">01</div><h3>Upload Image</h3><p>Pengguna memilih gambar yang akan digunakan. PNG, JPG, WEBP, BMP, atau GIF.</p><div class="ill" aria-hidden="true"><div class="g"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+        <div class="step"><div class="n">02</div><h3>Embed Your Message</h3><p>Pesan teks disisipkan ke bit terakhir kanal warna menggunakan metode steganografi LSB.</p><div class="ill" aria-hidden="true"><span class="bit">0100100<b>1</b> 0100100<b>0</b></span></div></div>
+        <div class="step"><div class="n">03</div><h3>Download &amp; Analyze</h3><p>Pengguna dapat mengunduh hasil gambar PNG dan menganalisis perbedaannya dengan gambar asli.</p><div class="ill" aria-hidden="true"><div class="g"><i></i><i class="l"></i><i></i><i></i><i class="l"></i><i></i><i></i><i></i><i></i><i></i><i class="l"></i><i></i><i></i><i></i><i></i><i class="l"></i></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="s tech" id="technology">
+    <div class="container">
+      <div class="head reveal"><h2>Teknologi di balik PIXELVEIL.</h2><p>Enam konsep sederhana yang bekerja bersama di dalam browser Anda.</p></div>
+      <div class="tg reveal">
+        <div class="t"><h3>Least Significant Bit (LSB)</h3><p>Menyimpan data pada bit paling kecil tiap kanal warna. Nilai warna hanya bergeser paling banyak 1 dari 255.</p></div>
+        <div class="t"><h3>RGB Pixel Processing</h3><p>Setiap piksel punya kanal Merah, Hijau, dan Biru. Satu piksel buram menampung 3 bit pesan.</p></div>
+        <div class="t"><h3>Message Extraction</h3><p>Bit dibaca kembali dari urutan yang sama, lalu divalidasi dengan penanda dan CRC-32.</p></div>
+        <div class="t"><h3>MSE Analysis</h3><p>Rata-rata kuadrat selisih nilai kanal RGB. Nilai 0 berarti kedua gambar identik.</p></div>
+        <div class="t"><h3>PSNR Analysis</h3><p>Skala desibel dari MSE. Makin tinggi, makin mirip. Di atas 40 dB biasanya tak terlihat mata.</p></div>
+        <div class="t"><h3>Pixel Similarity</h3><p>Persentase piksel dengan nilai RGB yang persis sama antara gambar asli dan hasil.</p></div>
+      </div>
+      <div class="note-box reveal"><b>Bukan enkripsi</b><p>Steganografi menyembunyikan keberadaan pesan, sedangkan enkripsi mengacak isi pesan agar tidak bisa dibaca. Keduanya konsep berbeda. Siapa pun yang tahu metodenya bisa membaca pesan LSB, jadi jangan simpan data yang sangat rahasia tanpa mengenkripsinya lebih dulu.</p></div>
+    </div>
+  </section>
+
+  <section class="s" id="analyzer">
+    <div class="container">
+      <div class="head reveal"><h2>Lihat sendiri bedanya.</h2><p>Demo ini memakai algoritma LSB dan Metrics yang sama dengan aplikasi. Ubah pesan, geser pembanding, atau sorot piksel yang berubah.</p></div>
+      <div class="demo reveal">
+        <div>
+          <div class="cmp" id="cmp">
+            <canvas id="demo-b" width="160" height="100" aria-label="Stego image"></canvas>
+            <div class="top" id="cmp-top"><canvas id="demo-a" width="160" height="100" aria-label="Original image"></canvas></div>
+            <span class="lab l1">Original Image</span><span class="lab l2">Stego Image</span>
+            <div class="hd" id="cmp-hd"></div>
+            <input type="range" id="cmp-range" min="0" max="100" value="50" aria-label="Geser untuk membandingkan gambar asli dan stego">
+          </div>
+          <div class="msg">
+            <label class="sr-only" for="demo-msg">Pesan demo</label>
+            <input type="text" id="demo-msg" value="Meet me at dawn" maxlength="120">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="demo-hl"> Sorot piksel berubah</label>
+          </div>
+          <p class="note" id="demo-note" role="status"></p>
+        </div>
+        <div>
+          <div class="kpis" id="kpis">
+            <div class="kpi"><span>PSNR</span><strong id="k-psnr">—</strong><small>makin tinggi makin mirip</small></div>
+            <div class="kpi"><span>MSE</span><strong id="k-mse">—</strong><small>0 = identik</small></div>
+            <div class="kpi"><span>Pixel Similarity</span><strong id="k-sim">—</strong><small>kesamaan RGB</small></div>
+            <div class="kpi"><span>Changed Pixels</span><strong id="k-chg">—</strong><small id="k-of"></small></div>
+          </div>
+          <p><a class="btn dark" href="#compare" style="margin-top:18px">Analisis gambar Anda</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <section class="cta reveal">
+      <h2>Your Message. Your Image. Hidden in Plain Sight.</h2>
+      <p>Sisipkan pesan pertama Anda dalam hitungan detik. Gratis, tanpa akun, dan tanpa mengirim gambar ke mana pun.</p>
+      <a class="btn dark" href="#app">Start Exploring</a>
+    </section>
+  </div>
+</main>
+</div>
+
+<div id="app" hidden>
+  <div class="container">
+    <div class="app-top">
+      <div><h1>PIXELVEIL App</h1><p>Encode, decode, dan analisis gambar langsung di browser.</p></div>
+      <nav class="tabs" role="tablist" aria-label="Menu aplikasi">
+        <button class="tab" role="tab" id="tab-encode" data-tab="encode" aria-controls="panel-encode" aria-selected="false" tabindex="0">Encoding</button>
+        <button class="tab" role="tab" id="tab-decode" data-tab="decode" aria-controls="panel-decode" aria-selected="false" tabindex="-1">Decoding</button>
+        <button class="tab" role="tab" id="tab-compare" data-tab="compare" aria-controls="panel-compare" aria-selected="false" tabindex="-1">Image Analyzer</button>
+      </nav>
+    </div>
+    <noscript><p class="alert error">Aktifkan JavaScript untuk menggunakan PIXELVEIL.</p></noscript>
+
+    <!-- ENCODING -->
+    <section class="panel" id="panel-encode" role="tabpanel" aria-labelledby="tab-encode">
+      <div class="panel-head">
+        <h2>Text Encoding</h2>
+        <p>Sisipkan pesan teks ke dalam gambar, lalu unduh hasilnya sebagai PNG.</p>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3>1. Gambar asli</h3>
+          <label class="dropzone" data-slot="encode">
+            <input type="file" id="encode-file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif">
+            <span class="dz-title">Pilih atau seret gambar ke sini</span>
+            <span class="dz-hint">PNG, JPG, WEBP, BMP, GIF (frame pertama)</span>
+          </label>
+          <figure class="preview" id="encode-preview" hidden>
+            <canvas></canvas>
+            <figcaption></figcaption>
+          </figure>
+
+          <h3>2. Pesan rahasia</h3>
+          <label class="sr-only" for="encode-text">Pesan rahasia</label>
+          <textarea id="encode-text" rows="6" placeholder="Tulis teks yang ingin disembunyikan…"></textarea>
+          <div class="capacity">
+            <div class="meter"><span id="capacity-bar"></span></div>
+            <p id="capacity-info">Unggah gambar untuk melihat kapasitas.</p>
+          </div>
+          <p class="alert" id="encode-status" role="status" hidden></p>
+          <button class="btn primary" id="encode-btn">Sisipkan Teks</button>
+        </div>
+
+        <div class="card">
+          <h3>Gambar hasil encoding</h3>
+          <p class="empty" id="encode-empty">Hasil akan tampil di sini.</p>
+          <div id="encode-result" hidden>
+            <figure class="preview">
+              <img id="encode-output" alt="Gambar hasil encoding">
+              <figcaption id="encode-output-info"></figcaption>
+            </figure>
+            <a class="btn primary" id="download-btn">Download PNG</a>
+            <div class="btn-row">
+              <button class="btn" id="to-decode-btn">Uji di Decoding</button>
+              <button class="btn" id="to-compare-btn">Bandingkan gambar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DECODING -->
+    <section class="panel" id="panel-decode" role="tabpanel" aria-labelledby="tab-decode" hidden>
+      <div class="panel-head">
+        <h2>Text Decoding</h2>
+        <p>Ekstrak pesan dari gambar PNG yang dibuat dengan PIXELVEIL.</p>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3>Gambar berisi pesan</h3>
+          <label class="dropzone" data-slot="decode">
+            <input type="file" id="decode-file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif">
+            <span class="dz-title">Pilih atau seret gambar ke sini</span>
+            <span class="dz-hint">Gunakan file PNG hasil encoding</span>
+          </label>
+          <figure class="preview" id="decode-preview" hidden>
+            <canvas></canvas>
+            <figcaption></figcaption>
+          </figure>
+          <p class="alert" id="decode-status" role="status" hidden></p>
+          <button class="btn primary" id="decode-btn">Ekstrak Pesan</button>
+        </div>
+        <div class="card">
+          <h3>Pesan hasil decoding</h3>
+          <label class="sr-only" for="decode-output">Pesan hasil decoding</label>
+          <textarea id="decode-output" rows="12" readonly placeholder="Pesan akan tampil di sini."></textarea>
+          <button class="btn" id="copy-btn" disabled>Salin pesan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMAGE COMPARISON -->
+    <section class="panel" id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+      <div class="panel-head">
+        <h2>Image Comparison</h2>
+        <p>Analisis perbedaan antara gambar asli dan gambar hasil encoding.</p>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3>Gambar 1 — asli</h3>
+          <label class="dropzone" data-slot="compareA">
+            <input type="file" id="compare-file-a" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif">
+            <span class="dz-title">Pilih atau seret gambar asli</span>
+            <span class="dz-hint">File yang dipakai sebelum encoding</span>
+          </label>
+          <figure class="preview" id="compareA-preview" hidden>
+            <canvas></canvas>
+            <figcaption></figcaption>
+          </figure>
+        </div>
+        <div class="card">
+          <h3>Gambar 2 — hasil encoding</h3>
+          <label class="dropzone" data-slot="compareB">
+            <input type="file" id="compare-file-b" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif">
+            <span class="dz-title">Pilih atau seret gambar hasil encoding</span>
+            <span class="dz-hint">File PNG hasil unduhan</span>
+          </label>
+          <figure class="preview" id="compareB-preview" hidden>
+            <canvas></canvas>
+            <figcaption></figcaption>
+          </figure>
+        </div>
+      </div>
+      <p class="alert" id="compare-status" role="status" hidden></p>
+      <button class="btn primary" id="compare-btn">Analisis Perbedaan</button>
+
+      <div id="compare-result" hidden>
+        <div class="grid stats">
+          <div class="stat"><span>MSE</span><strong id="stat-mse"></strong><small>0 = identik</small></div>
+          <div class="stat"><span>PSNR</span><strong id="stat-psnr"></strong><small>makin tinggi makin mirip</small></div>
+          <div class="stat"><span>Kemiripan piksel</span><strong id="stat-similarity"></strong><small>kesamaan kanal RGB</small></div>
+          <div class="stat"><span>Piksel berubah</span><strong id="stat-changed"></strong><small id="stat-detail"></small></div>
+        </div>
+        <p class="alert info" id="compare-summary"></p>
+
+        <div class="card">
+          <h3>Peta perbedaan</h3>
+          <div class="controls">
+            <label>Mode
+              <select id="diff-mode">
+                <option value="highlight">Sorot piksel berubah</option>
+                <option value="amplify">Selisih diperkuat</option>
+              </select>
+            </label>
+            <label id="gain-control" hidden>Penguatan <output id="gain-value">128×</output>
+              <input type="range" id="diff-gain" min="1" max="255" value="128">
+            </label>
+            <label class="check"><input type="checkbox" id="diff-zoom"> Perbesar area awal (8×)</label>
+          </div>
+          <div class="diff-wrap">
+            <canvas id="diff-canvas" aria-label="Peta perbedaan gambar"></canvas>
+          </div>
+          <p class="note" id="diff-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENJELASAN -->
+    <section class="card about">
+      <h2>Tentang metode LSB</h2>
+      <p>
+        <strong>Least Significant Bit (LSB)</strong> menyimpan data pada bit paling kecil dari setiap kanal warna.
+        Satu piksel memiliki kanal Merah, Hijau, dan Biru, masing-masing bernilai 0–255 (8 bit).
+        Mengganti bit terakhir hanya mengubah nilai paling banyak 1, sehingga hampir tidak terlihat oleh mata.
+      </p>
+      <div class="bits" aria-label="Contoh penyisipan bit">
+        <code>Merah asli&nbsp; 1011010<b>0</b> (180)</code>
+        <code>Bit pesan&nbsp;&nbsp; <b>1</b></code>
+        <code>Hasil&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 1011010<b>1</b> (181)</code>
+      </div>
+      <ul>
+        <li>Kapasitas: hingga 3 bit per piksel buram (alpha = 255), dikurangi 12 byte header. Piksel transparan tidak digunakan.</li>
+        <li>Hasil harus disimpan sebagai <strong>PNG</strong> (lossless). Kompresi JPG, resize, filter, atau kirim lewat aplikasi chat sebagai "foto" akan merusak pesan.</li>
+        <li>LSB <strong>menyembunyikan</strong> pesan, bukan mengenkripsinya. Jangan gunakan untuk menyimpan kata sandi atau data pribadi yang sangat rahasia.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<footer class="ft">
+  <div class="container ft-in">
+    <div><a class="logo" href="#home"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>PIXELVEIL</a>
+      <p>Aplikasi web untuk menyisipkan dan membaca pesan teks di dalam gambar dengan steganografi LSB. Semua pemrosesan dilakukan di browser Anda dan tidak ada data yang dikirim ke server.</p></div>
+    <nav aria-label="Footer"><ul><li><a href="#home">Home</a></li><li><a href="#features">Features</a></li><li><a href="#how">How It Works</a></li><li><a href="#analyzer">Image Analyzer</a></li><li><a href="#app">Launch App</a></li></ul></nav>
+  </div>
+</footer>
+
+<script>
+/*
+ * stego.js — Inti steganografi LSB (tanpa ketergantungan pada DOM).
+ *
+ * Format data yang disisipkan (big-endian):
+ *   4 byte  penanda "SLAB"
+ *   4 byte  panjang pesan (dalam byte UTF-8)
+ *   4 byte  CRC-32 pesan (untuk mendeteksi data rusak)
+ *   n byte  pesan (UTF-8)
+ *
+ * Bit disisipkan ke LSB kanal R, G, B secara berurutan dari kiri-atas.
+ * Hanya piksel yang sepenuhnya buram (alpha = 255) yang dipakai, karena
+ * browser dapat mengubah nilai warna piksel transparan saat disimpan.
+ */
+(function (global) {
+  'use strict';
+
+  const MAGIC = [0x53, 0x4c, 0x41, 0x42]; // "SLAB"
+  const HEADER_BYTES = 12;
+
+  function crc32(bytes) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (let k = 0; k < 8; k++) {
+        crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+      }
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function countOpaquePixels(data) {
+    let n = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] === 255) n++;
+    }
+    return n;
+  }
+
+  /** Kapasitas maksimum pesan dalam byte (sudah dikurangi header). */
+  function capacityBytes(data) {
+    return Math.max(0, Math.floor((countOpaquePixels(data) * 3) / 8) - HEADER_BYTES);
+  }
+
+  /** Indeks kanal R/G/B dari piksel buram, secara berurutan. */
+  function* channelIndexes(data) {
+    for (let p = 0; p < data.length; p += 4) {
+      if (data[p + 3] !== 255) continue;
+      yield p;
+      yield p + 1;
+      yield p + 2;
+    }
+  }
+
+  /** Mengembalikan salinan data piksel yang sudah berisi pesan. */
+  function embed(data, message) {
+    const payload = new TextEncoder().encode(message);
+    const capacity = capacityBytes(data);
+    if (payload.length > capacity) {
+      throw new Error(
+        `Kapasitas gambar tidak mencukupi: pesan ${payload.length} byte, kapasitas ${capacity} byte.`
+      );
+    }
+
+    const packet = new Uint8Array(HEADER_BYTES + payload.length);
+    const view = new DataView(packet.buffer);
+    packet.set(MAGIC, 0);
+    view.setUint32(4, payload.length);
+    view.setUint32(8, crc32(payload));
+    packet.set(payload, HEADER_BYTES);
+
+    const output = new Uint8ClampedArray(data);
+    const channels = channelIndexes(data);
+    for (const byte of packet) {
+      for (let bit = 7; bit >= 0; bit--) {
+        const i = channels.next().value;
+        output[i] = (output[i] & 0xfe) | ((byte >> bit) & 1);
+      }
+    }
+    return output;
+  }
+
+  function readBytes(data, channels, count) {
+    const bytes = new Uint8Array(count);
+    for (let n = 0; n < count; n++) {
+      let byte = 0;
+      for (let bit = 0; bit < 8; bit++) {
+        byte = (byte << 1) | (data[channels.next().value] & 1);
+      }
+      bytes[n] = byte;
+    }
+    return bytes;
+  }
+
+  /** Mengekstrak pesan. Melempar Error bila tidak ada atau rusak. */
+  function extract(data) {
+    const notFound = 'Tidak ditemukan pesan PIXELVEIL pada gambar ini.';
+    const maxBytes = Math.floor((countOpaquePixels(data) * 3) / 8);
+    if (maxBytes < HEADER_BYTES) throw new Error(notFound);
+
+    const channels = channelIndexes(data);
+    const header = readBytes(data, channels, HEADER_BYTES);
+    if (!MAGIC.every((b, i) => header[i] === b)) throw new Error(notFound);
+
+    const view = new DataView(header.buffer);
+    const length = view.getUint32(4);
+    const checksum = view.getUint32(8);
+    const damaged = 'Data pesan rusak. Kemungkinan gambar sudah diubah, dikompresi, atau di-resize.';
+    if (length > maxBytes - HEADER_BYTES) throw new Error(damaged);
+
+    const payload = readBytes(data, channels, length);
+    if (crc32(payload) !== checksum) throw new Error(damaged);
+    return new TextDecoder().decode(payload);
+  }
+
+  global.Stego = { HEADER_BYTES, capacityBytes, embed, extract };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/*
+ * metrics.js — Perbandingan dua gambar berukuran sama (data RGBA).
+ *
+ *   MSE  = Σ (A − B)² / (lebar × tinggi × 3)       kanal R, G, B
+ *   PSNR = 10 × log10(255² / MSE)                  satuan dB
+ *   Kemiripan RGB = piksel dengan RGB identik / total piksel × 100%
+ *   Perubahan alpha dihitung terpisah agar konsisten dengan MSE/PSNR RGB.
+ */
+(function (global) {
+  'use strict';
+
+  function compare(a, b) {
+    if (a.length !== b.length) throw new Error('Ukuran data gambar berbeda.');
+
+    const totalPixels = a.length / 4;
+    let squared = 0;
+    let changedPixels = 0;
+    let changedChannels = 0;
+    let changedAlphaPixels = 0;
+    let maxDiff = 0;
+
+    for (let p = 0; p < a.length; p += 4) {
+      let changed = false;
+      if (a[p + 3] !== b[p + 3]) changedAlphaPixels++;
+      for (let c = 0; c < 3; c++) {
+        const d = Math.abs(a[p + c] - b[p + c]);
+        if (d === 0) continue;
+        changed = true;
+        changedChannels++;
+        squared += d * d;
+        if (d > maxDiff) maxDiff = d;
+      }
+      if (changed) changedPixels++;
+    }
+
+    const mse = squared / (totalPixels * 3);
+    return {
+      mse,
+      psnr: mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / mse),
+      similarity: ((totalPixels - changedPixels) / totalPixels) * 100,
+      totalPixels,
+      changedPixels,
+      changedChannels,
+      changedAlphaPixels,
+      maxDiff,
+    };
+  }
+
+  /**
+   * Membuat peta perbedaan.
+   *   mode "highlight": gambar asli diredupkan, piksel berubah diberi warna kuning.
+   *   mode "amplify"  : |A − B| × gain pada latar hitam.
+   */
+  function diffMap(a, b, mode, gain) {
+    const out = new Uint8ClampedArray(a.length);
+    for (let p = 0; p < a.length; p += 4) {
+      const dr = Math.abs(a[p] - b[p]);
+      const dg = Math.abs(a[p + 1] - b[p + 1]);
+      const db = Math.abs(a[p + 2] - b[p + 2]);
+      const rgbChanged = dr || dg || db;
+      const alphaChanged = a[p + 3] !== b[p + 3];
+
+      if (mode === 'amplify') {
+        out[p] = dr * gain;
+        out[p + 1] = dg * gain;
+        out[p + 2] = db * gain;
+        if (!rgbChanged && alphaChanged) {
+          out[p] = 255;
+          out[p + 1] = 0;
+          out[p + 2] = 255;
+        }
+      } else if (rgbChanged) {
+        out[p] = 255;
+        out[p + 1] = 214;
+        out[p + 2] = 10;
+      } else if (alphaChanged) {
+        out[p] = 255;
+        out[p + 1] = 0;
+        out[p + 2] = 255;
+      } else {
+        const gray = (0.299 * a[p] + 0.587 * a[p + 1] + 0.114 * a[p + 2]) * 0.3;
+        out[p] = out[p + 1] = out[p + 2] = gray;
+      }
+      out[p + 3] = 255;
+    }
+    return out;
+  }
+
+  global.Metrics = { compare, diffMap };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* app.js — Menghubungkan antarmuka dengan Stego dan Metrics. */
+(function () {
+  'use strict';
+
+  const MAX_PIXELS = 25_000_000; // batas agar browser tidak kehabisan memori
+  const $ = (id) => document.getElementById(id);
+  const num = (n) => n.toLocaleString('id-ID');
+
+  // Gambar yang sedang dimuat pada tiap slot unggah.
+  const images = { encode: null, decode: null, compareA: null, compareB: null };
+  const requests = { encode: 0, decode: 0, compareA: 0, compareB: 0 };
+  let encoded = null; // { file, url, original }
+  let encodeJob = 0;
+  let comparison = null; // { a, b, width, height }
+
+  function showStatus(id, type, message) {
+    const el = $(id);
+    el.className = `alert ${type}`;
+    el.textContent = message;
+    el.hidden = false;
+  }
+  const clearStatus = (id) => { $(id).hidden = true; };
+
+  /* ---------- Navigasi ---------- */
+  const tabs = [...document.querySelectorAll('.tab')];
+
+  function openTab(name) {
+    if (!tabs.some((t) => t.dataset.tab === name)) name = 'encode';
+    tabs.forEach((t) => {
+      const active = t.dataset.tab === name;
+      t.setAttribute('aria-selected', String(active));
+      t.tabIndex = active ? 0 : -1;
+      $(`panel-${t.dataset.tab}`).hidden = !active;
+    });
+    if (location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
+  }
+  tabs.forEach((t) => t.addEventListener('click', () => openTab(t.dataset.tab)));
+  document.querySelector('.tabs').addEventListener('keydown', (event) => {
+    const current = tabs.indexOf(document.activeElement);
+    if (current < 0) return;
+    let next = current;
+    if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    openTab(tabs[next].dataset.tab);
+    tabs[next].focus();
+  });
+  window.PV_openTab = openTab; // dipanggil oleh router landing/aplikasi
+
+  /* ---------- Membaca gambar ---------- */
+  async function loadImage(file) {
+    if (!/^image\/(png|jpeg|webp|bmp|gif|x-ms-bmp)$/.test(file.type)) {
+      throw new Error('File harus berupa gambar PNG, JPG, WEBP, BMP, atau GIF.');
+    }
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file, { premultiplyAlpha: 'none' });
+    } catch {
+      throw new Error('Gambar tidak dapat dibaca. File mungkin rusak.');
+    }
+    const { width, height } = bitmap;
+    if (width * height > MAX_PIXELS) {
+      bitmap.close();
+      throw new Error(`Gambar terlalu besar (${width} × ${height}). Maksimum 25 megapiksel.`);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return { file, width, height, canvas, data: ctx.getImageData(0, 0, width, height).data };
+  }
+
+  function drawPixels(canvas, data, width, height) {
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+  }
+
+  const slotStatus = { encode: 'encode-status', decode: 'decode-status', compareA: 'compare-status', compareB: 'compare-status' };
+
+  async function setImage(slot, file) {
+    const request = ++requests[slot];
+    const preview = $(`${slot}-preview`);
+
+    // Buang hasil lama agar tidak tertukar dengan gambar baru.
+    images[slot] = null;
+    preview.hidden = true;
+    clearStatus(slotStatus[slot]);
+    if (slot === 'encode') { resetEncodeResult(); updateCapacity(); }
+    if (slot === 'decode') resetDecodeResult();
+    if (slot.startsWith('compare')) resetComparison();
+    if (!file) return;
+
+    try {
+      const image = await loadImage(file);
+      if (request !== requests[slot]) return; // sudah ada unggahan yang lebih baru
+      images[slot] = image;
+
+      const view = preview.querySelector('canvas');
+      view.width = image.width;
+      view.height = image.height;
+      view.getContext('2d').drawImage(image.canvas, 0, 0);
+      preview.querySelector('figcaption').textContent =
+        `${file.name} • ${num(image.width)} × ${num(image.height)} px • ${num(Math.ceil(file.size / 1024))} KB`;
+      preview.hidden = false;
+
+      if (slot === 'encode') {
+        image.capacity = Stego.capacityBytes(image.data);
+        updateCapacity();
+      }
+      if (slot === 'decode' && file.type !== 'image/png') {
+        showStatus('decode-status', 'warn', 'File ini bukan PNG. Pesan LSB biasanya rusak pada format lain.');
+      }
+    } catch (error) {
+      if (request === requests[slot]) showStatus(slotStatus[slot], 'error', error.message);
+    }
+  }
+
+  const inputs = { encode: 'encode-file', decode: 'decode-file', compareA: 'compare-file-a', compareB: 'compare-file-b' };
+  Object.entries(inputs).forEach(([slot, id]) => {
+    $(id).addEventListener('change', (e) => {
+      setImage(slot, e.target.files[0]);
+      e.target.value = ''; // supaya file yang sama bisa dipilih lagi
+    });
+  });
+
+  document.querySelectorAll('.dropzone').forEach((zone) => {
+    zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zone.classList.remove('drag');
+      if (e.dataTransfer.files[0]) setImage(zone.dataset.slot, e.dataTransfer.files[0]);
+    });
+  });
+  // Cegah browser membuka file yang dijatuhkan di luar area unggah.
+  ['dragover', 'drop'].forEach((type) => window.addEventListener(type, (e) => e.preventDefault()));
+
+  /* ---------- Encoding ---------- */
+  function updateCapacity() {
+    const image = images.encode;
+    const used = new TextEncoder().encode($('encode-text').value).length;
+    const box = document.querySelector('.capacity');
+    if (!image) {
+      box.classList.remove('over');
+      $('capacity-bar').style.width = '0';
+      $('capacity-info').textContent = 'Unggah gambar untuk melihat kapasitas.';
+      return;
+    }
+    const over = used > image.capacity;
+    box.classList.toggle('over', over);
+    const percent = image.capacity ? (used / image.capacity) * 100 : used ? 100 : 0;
+    $('capacity-bar').style.width = `${Math.min(100, percent)}%`;
+    $('capacity-info').textContent =
+      `Terpakai ${num(used)} dari ${num(image.capacity)} byte` +
+      (over ? ' — kapasitas gambar tidak mencukupi!' : '');
+  }
+
+  function resetEncodeResult() {
+    encodeJob++;
+    if (encoded) URL.revokeObjectURL(encoded.url);
+    encoded = null;
+    $('encode-result').hidden = true;
+    $('encode-empty').hidden = false;
+  }
+
+  $('encode-text').addEventListener('input', () => {
+    resetEncodeResult();
+    clearStatus('encode-status');
+    updateCapacity();
+  });
+
+  const toBlob = (canvas) =>
+    new Promise((resolve, reject) =>
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Gagal membuat file PNG.'))), 'image/png'));
+
+  $('encode-btn').addEventListener('click', async () => {
+    resetEncodeResult();
+    const job = encodeJob;
+    const source = images.encode;
+    const message = $('encode-text').value;
+    if (!source) return showStatus('encode-status', 'error', 'Gambar belum diunggah. Pilih gambar asli terlebih dahulu.');
+    if (!message) return showStatus('encode-status', 'error', 'Teks masih kosong. Tulis pesan yang ingin disisipkan.');
+
+    const button = $('encode-btn');
+    button.disabled = true;
+    showStatus('encode-status', 'info', 'Memproses…');
+    try {
+      const pixels = Stego.embed(source.data, message);
+      const canvas = document.createElement('canvas');
+      drawPixels(canvas, pixels, source.width, source.height);
+      const blob = await toBlob(canvas);
+
+      // Verifikasi: baca ulang file PNG jadi dan pastikan pesannya utuh.
+      const name = `${source.file.name.replace(/\.[^.]+$/, '')}_stego.png`;
+      const file = new File([blob], name, { type: 'image/png' });
+      const check = await loadImage(file);
+      let decoded = null;
+      try { decoded = Stego.extract(check.data); } catch { /* ditangani di bawah */ }
+      const expected = new TextDecoder().decode(new TextEncoder().encode(message));
+      if (decoded !== expected) {
+        throw new Error('Verifikasi gagal: browser mengubah piksel gambar (mis. proteksi anti-fingerprinting). Coba browser lain.');
+      }
+      if (job !== encodeJob) return; // gambar atau teks sudah diganti
+
+      encoded = { file, url: URL.createObjectURL(blob), original: source.file };
+      $('encode-output').src = encoded.url;
+      $('encode-output-info').textContent = `${name} • ${num(Math.ceil(blob.size / 1024))} KB`;
+      $('download-btn').href = encoded.url;
+      $('download-btn').download = name;
+      $('encode-empty').hidden = true;
+      $('encode-result').hidden = false;
+      showStatus('encode-status', 'success', 'Berhasil! Teks disisipkan dan sudah diverifikasi dapat di-decode kembali.');
+    } catch (error) {
+      if (job === encodeJob) {
+        showStatus('encode-status', error.message.startsWith('Kapasitas') ? 'warn' : 'error', error.message);
+      }
+    } finally {
+      button.disabled = false;
+      if (job !== encodeJob) clearStatus('encode-status');
+    }
+  });
+
+  $('to-decode-btn').addEventListener('click', () => {
+    openTab('decode');
+    setImage('decode', encoded.file);
+    window.scrollTo(0, 0);
+  });
+  $('to-compare-btn').addEventListener('click', () => {
+    openTab('compare');
+    setImage('compareA', encoded.original);
+    setImage('compareB', encoded.file);
+    window.scrollTo(0, 0);
+  });
+
+  /* ---------- Decoding ---------- */
+  function resetDecodeResult() {
+    $('decode-output').value = '';
+    $('copy-btn').disabled = true;
+    $('copy-btn').textContent = 'Salin pesan';
+  }
+
+  $('decode-btn').addEventListener('click', () => {
+    resetDecodeResult();
+    if (!images.decode) return showStatus('decode-status', 'error', 'Gambar belum diunggah. Pilih gambar berisi pesan terlebih dahulu.');
+    try {
+      const message = Stego.extract(images.decode.data);
+      $('decode-output').value = message;
+      $('copy-btn').disabled = false;
+      showStatus('decode-status', 'success', `Pesan berhasil diekstrak (${num([...message].length)} karakter).`);
+    } catch (error) {
+      showStatus('decode-status', 'error', error.message);
+    }
+  });
+
+  $('copy-btn').addEventListener('click', async () => {
+    const output = $('decode-output');
+    try {
+      await navigator.clipboard.writeText(output.value);
+    } catch {
+      output.select();
+      document.execCommand('copy');
+    }
+    $('copy-btn').textContent = 'Tersalin ✓';
+  });
+
+  /* ---------- Image Comparison ---------- */
+  function resetComparison() {
+    comparison = null;
+    $('compare-result').hidden = true;
+  }
+
+  $('compare-btn').addEventListener('click', () => {
+    resetComparison();
+    const a = images.compareA;
+    const b = images.compareB;
+    if (!a || !b) {
+      const missing = !a && !b ? 'Kedua gambar' : !a ? 'Gambar 1 (asli)' : 'Gambar 2 (hasil encoding)';
+      return showStatus('compare-status', 'error', `${missing} belum diunggah.`);
+    }
+    if (a.width !== b.width || a.height !== b.height) {
+      return showStatus('compare-status', 'error',
+        `Ukuran gambar harus sama. Gambar 1: ${a.width} × ${a.height}, gambar 2: ${b.width} × ${b.height}.`);
+    }
+    clearStatus('compare-status');
+
+    const result = Metrics.compare(a.data, b.data);
+    comparison = { a: a.data, b: b.data, width: a.width, height: a.height };
+
+    // Dibulatkan ke bawah agar tidak tertulis 100% padahal ada piksel berbeda.
+    const similarity = result.changedPixels === 0 ? '100' : (Math.floor(result.similarity * 10000) / 10000).toFixed(4);
+    $('stat-mse').textContent = result.mse === 0 ? '0' : result.mse < 0.000001 ? result.mse.toExponential(3) : result.mse.toFixed(6);
+    $('stat-psnr').textContent = result.psnr === Infinity ? '∞ dB' : `${result.psnr.toFixed(2)} dB`;
+    $('stat-similarity').textContent = `${similarity}%`;
+    $('stat-changed').textContent = num(result.changedPixels);
+    $('stat-detail').textContent = `RGB berubah ${num(result.changedPixels)}; alpha berubah ${num(result.changedAlphaPixels)}`;
+
+    let summary;
+    if (result.changedPixels === 0 && result.changedAlphaPixels === 0) summary = 'Kedua gambar identik pada seluruh kanal RGBA.';
+    else if (result.changedPixels === 0) summary = 'Kanal RGB kedua gambar identik, tetapi terdapat perubahan transparansi (alpha).';
+    else if (result.psnr >= 40) summary = 'Perbedaan sangat kecil dan umumnya tidak terlihat oleh mata.';
+    else if (result.psnr >= 30) summary = 'Perbedaan kecil, mungkin terlihat jika diamati dengan teliti.';
+    else summary = 'Perbedaan cukup besar dan kemungkinan terlihat jelas.';
+    $('compare-summary').textContent =
+      `${summary} Selisih terbesar per kanal: ${result.maxDiff}; kanal warna berubah: ${num(result.changedChannels)}.`;
+
+    $('compare-result').hidden = false;
+    renderDiff();
+  });
+
+  function renderDiff() {
+    if (!comparison) return;
+    const { a, b, width, height } = comparison;
+    const mode = $('diff-mode').value;
+    const gain = Number($('diff-gain').value);
+    const zoom = $('diff-zoom').checked;
+    const canvas = $('diff-canvas');
+
+    drawPixels(canvas, Metrics.diffMap(a, b, mode, gain), width, height);
+
+    if (zoom) {
+      // Potong pojok kiri-atas (tempat LSB mulai menyisipkan) lalu perbesar.
+      const w = Math.min(width, 160);
+      const h = Math.min(height, 100);
+      const crop = canvas.getContext('2d').getImageData(0, 0, w, h);
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').putImageData(crop, 0, 0);
+      canvas.style.width = `${w * 8}px`;
+    } else {
+      canvas.style.width = '';
+    }
+    canvas.classList.toggle('zoomed', zoom);
+
+    $('gain-control').hidden = mode !== 'amplify';
+    $('gain-value').textContent = `${gain}×`;
+    $('diff-note').textContent =
+      (mode === 'highlight'
+        ? 'Kuning = RGB berbeda; magenta = hanya transparansi (alpha) berbeda; abu-abu = RGB sama.'
+        : 'Warna terang = selisih RGB diperkuat; magenta = hanya transparansi (alpha) berbeda.') +
+      ' MSE, PSNR, dan kemiripan dihitung dari RGB. Perubahan alpha dilaporkan terpisah. LSB mengisi piksel mulai dari kiri-atas.';
+  }
+
+  ['diff-mode', 'diff-gain', 'diff-zoom'].forEach((id) => $(id).addEventListener('input', renderDiff));
+})();
+
+</script>
+<script>
+/* router.js — navigasi landing/aplikasi, animasi, dan demo analisis (memakai Stego & Metrics). */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const landing = $('landing'), app = $('app');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const appHashes = ['app', 'encode', 'decode', 'compare'];
+
+  function route() {
+    const h = location.hash.slice(1);
+    const isApp = appHashes.includes(h);
+    landing.hidden = isApp; app.hidden = !isApp;
+    if (isApp) { window.PV_openTab(h === 'app' ? 'encode' : h); window.scrollTo(0, 0); }
+    else { const t = h && $(h); if (t) t.scrollIntoView(); else window.scrollTo(0, 0); }
+    $('nav-links').classList.remove('open'); $('menu-btn').setAttribute('aria-expanded', 'false');
+    document.title = isApp ? 'PIXELVEIL App — Encode, Decode, Analyze' : 'PIXELVEIL — Steganography & Image Analysis';
+  }
+  $('menu-btn').addEventListener('click', () => {
+    const open = $('nav-links').classList.toggle('open');
+    $('menu-btn').setAttribute('aria-expanded', String(open));
+  });
+  window.addEventListener('hashchange', route);
+
+  /* Hero: piksel pesan menyala satu per satu */
+  const grid = $('pgrid'); const cols = ['#1d4a2d', '#27593a', '#2f6a44', '#173d26', '#3a7a50'];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 160; i++) { const c = document.createElement('i'); c.style.setProperty('--c', cols[Math.floor(rnd() * cols.length)]); grid.appendChild(c); }
+  const cells = [...grid.children];
+  const msg = 'HI'; const bits = [...msg].map((ch) => ch.charCodeAt(0).toString(2).padStart(8, '0')).join('');
+  const targets = []; for (let i = 0; i < 16; i++) targets.push(Math.floor(i * 160 / 16 + rnd() * 9));
+  function runHero() {
+    let n = 0; const line = $('bitline');
+    const tick = () => {
+      if (n > bits.length) { n = 0; cells.forEach((c) => c.classList.remove('hit')); }
+      else {
+        if (n > 0 && targets[(n - 1) % 16] !== undefined) cells[targets[(n - 1) % 16]].classList.add('hit');
+        line.innerHTML = bits.slice(0, n).replace(/(.{8})/g, '$1 ') + '<b>' + (bits[n] || '') + '</b>' + bits.slice(n + 1).replace(/./g, '·');
+        $('vis-count').textContent = Math.min(n, 16) + ' piksel diubah'; n++;
+      }
+    };
+    if (reduce) { targets.forEach((t) => cells[t].classList.add('hit')); line.textContent = bits.replace(/(.{8})/g, '$1 '); $('vis-count').textContent = '16 piksel diubah'; return; }
+    setInterval(tick, 260);
+  }
+  runHero();
+
+  /* Reveal saat masuk viewport */
+  const rv = [...document.querySelectorAll('.reveal')];
+  if ('IntersectionObserver' in window && !reduce) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+    rv.forEach((el) => io.observe(el));
+  } else rv.forEach((el) => el.classList.add('in'));
+
+  /* Demo analisis: data nyata dari Stego.embed + Metrics.compare */
+  const W = 160, H = 100;
+  const A = $('demo-a'), B = $('demo-b');
+  const base = document.createElement('canvas'); base.width = W; base.height = H;
+  (function paint() {
+    const g = base.getContext('2d', { willReadFrequently: true });
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#9ed6c1'); sky.addColorStop(1, '#f1e9b5');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#f2b84b'; g.beginPath(); g.arc(112, 34, 15, 0, 7); g.fill();
+    g.fillStyle = '#4f8a63'; g.beginPath(); g.moveTo(0, 100); g.quadraticCurveTo(45, 40, 100, 78); g.lineTo(160, 62); g.lineTo(160, 100); g.fill();
+    g.fillStyle = '#1f4a33'; g.beginPath(); g.moveTo(0, 100); g.quadraticCurveTo(70, 66, 160, 92); g.lineTo(160, 100); g.fill();
+    const d = g.getImageData(0, 0, W, H); for (let i = 0; i < d.data.length; i += 4) { const n = (Math.sin(i * 12.9898) * 43758.5453) % 1; for (let c = 0; c < 3; c++) d.data[i + c] = Math.max(0, Math.min(255, d.data[i + c] + Math.floor(n * 8) - 4)); }
+    g.putImageData(d, 0, 0);
+  })();
+  const orig = base.getContext('2d').getImageData(0, 0, W, H).data;
+  const fmt = new Intl.NumberFormat('id-ID');
+  let first = true, animId = 0, last = null;
+  const draw = (cv, data) => cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data), W, H), 0, 0);
+
+  function show(r, animate) {
+    const sim = r.changedPixels === 0 ? '100' : (Math.floor(r.similarity * 10000) / 10000).toFixed(4);
+    const targets = [
+      ['k-psnr', r.psnr === Infinity ? 0 : r.psnr, (v) => (r.psnr === Infinity ? '∞ dB' : v.toFixed(2) + ' dB')],
+      ['k-mse', r.mse, (v) => (r.mse === 0 ? '0' : v.toFixed(r.mse < 0.01 ? 5 : 3))],
+      ['k-sim', parseFloat(sim), (v) => (r.changedPixels === 0 ? '100%' : v.toFixed(4) + '%')],
+      ['k-chg', r.changedPixels, (v) => fmt.format(Math.round(v))]
+    ];
+    $('k-of').textContent = 'dari ' + fmt.format(r.totalPixels) + ' piksel';
+    cancelAnimationFrame(animId);
+    const t0 = performance.now();
+    const step = (t) => {
+      const p = animate && !reduce ? Math.min(1, (t - t0) / 900) : 1, e = 1 - Math.pow(1 - p, 3);
+      targets.forEach(([id, val, f]) => { $(id).textContent = p === 1 ? f(val) : f(val * e); });
+      if (p < 1) animId = requestAnimationFrame(step);
+    };
+    animId = requestAnimationFrame(step);
+  }
+
+  function update(animate) {
+    const text = $('demo-msg').value || ' ';
+    let out;
+    try { out = Stego.embed(orig, text); } catch (e) { $('demo-note').textContent = e.message; return; }
+    const r = Metrics.compare(orig, out);
+    draw(A, orig);
+    draw(B, $('demo-hl').checked ? Metrics.diffMap(orig, out, 'highlight', 1) : out);
+    let ok = ''; try { ok = Stego.extract(out) === text ? 'Pesan berhasil dibaca kembali dari stego image.' : ''; } catch (e) { ok = e.message; }
+    $('demo-note').textContent = ok + ' LSB mengisi piksel dari kiri-atas, jadi perubahan hanya ada di baris awal.';
+    last = r; show(r, animate);
+  }
+  const range = $('cmp-range');
+  range.addEventListener('input', () => { $('cmp-top').style.clipPath = 'inset(0 ' + (100 - range.value) + '% 0 0)'; $('cmp-hd').style.left = range.value + '%'; });
+  let timer; $('demo-msg').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => update(false), 120); });
+  $('demo-hl').addEventListener('change', () => update(false));
+  update(false);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { show(last, true); o.disconnect(); } }, { threshold: .4 }).observe($('kpis'));
+  }
+  route();
+})();
+
+</script>
+</body>
+</html>
