@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StegoLab – Text Hiding &amp; Image Analyzer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">01</span>
+        <div>
+          <h1>StegoLab</h1>
+          <p>Text Hiding &amp; Image Analyzer</p>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Menu utama">
+        <button class="tab" role="tab" id="tab-encode" data-tab="encode" aria-controls="panel-encode">Encoding</button>
+        <button class="tab" role="tab" id="tab-decode" data-tab="decode" aria-controls="panel-decode">Decoding</button>
+        <button class="tab" role="tab" id="tab-compare" data-tab="compare" aria-controls="panel-compare">Image Comparison</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <noscript><p class="alert error">Aktifkan JavaScript untuk menggunakan StegoLab.</p></noscript>
+
+    <!-- ENCODING -->
+    <section class="panel" id="panel-encode" role="tabpanel" aria-labelledby="tab-encode">
+      <div class="panel-head">
+        <h2>Text Encoding</h2>
+        <p>Sisipkan pesan teks ke dalam gambar, lalu unduh hasilnya sebagai PNG.</p>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3>1. Gambar asli</h3>
+          <label class="dropzone" data-slot="encode">
+            <input type="file" id="encode-file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif">
+            <span class="dz-title">Pilih atau seret gambar ke sini</span>
+            <span class="dz-hint">PNG, JPG, WEBP, BMP, GIF</span>
+          </label>
+          <figure class="preview" id="encode-preview" hidden>
+            <canvas></canvas>
+            <figcaption></figcaption>
+          </figure>
+
+          <h3>2. Pesan rahasia</h3>
+          <label class="sr-only" for="encode-text">Pesan rahasia</label>
+          <textarea id="encode-text" rows="6" placeholder="Tulis teks yang ingin disembunyikan…"></textarea>
+          <div class="capacity">
+            <div class="meter"><span id="capacity-bar"></span></div>
+            <p id="capacity-info">Unggah gambar untuk melihat kapasitas.</p>
+          </div>
+          <p class="alert" id="encode-status" role="status" hidden></p>
+          <button class="btn primary" id="encode-btn">Sisipkan Teks</button>
+        </div>
+
+        <div class="card">
+          <h3>Gambar hasil encoding</h3>
+          <p class="empty" id="encode-empty">Hasil akan tampil di sini.</p>
+          <div id="encode-result" hidden>
+            <figure class="preview">
+              <img id="encode-output" alt="Gambar hasil encoding">
+              <figcaption id="encode-output-info"></figcaption>
+            </figure>
+            <a class="btn primary" id="download-btn">Download PNG</a>
+            <div class="btn-row">
+              <button class="btn" id="to-decode-btn">Uji di Decoding</button>
+              <button class="btn" id="to-compare-btn">Bandingkan gambar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DECODING -->
+    <section class="panel" id="panel-decode" role="tabpanel" aria-labelledby="tab-decode" hidden>
+      <div class="panel-head">
+        <h2>Text Decoding</h2>
+        <p>Ekstrak pesan dari gambar PNG yang dibuat dengan StegoLab.</p>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3>Gambar berisi pesan</h3>
+          <label class="dropzone" data-slot="decode">
+            <input type="file" id="decode-file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif">
+            <span class="dz-title">Pilih atau seret gambar ke sini</span>
+            <span class="dz-hint">Gunakan file PNG hasil encoding</span>
+          </label>
+          <figure class="preview" id="decode-preview" hidden>
+            <canvas></canvas>
+            <figcaption></figcaption>
+          </figure>
+          <p class="alert" id="decode-status" role="status" hidden></p>
+          <button class="btn primary" id="decode-btn">Ekstrak Pesan</button>
+        </div>
+        <div class="card">
+          <h3>Pesan hasil decoding</h3>
+          <label class="sr-only" for="decode-output">Pesan hasil decoding</label>
+          <textarea id="decode-output" rows="12" readonly placeholder="Pesan akan tampil di sini."></textarea>
+          <button class="btn" id="copy-btn" disabled>Salin pesan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMAGE COMPARISON -->
+    <section class="panel" id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+      <div class="panel-head">
+        <h2>Image Comparison</h2>
+        <p>Analisis perbedaan antara gambar asli dan gambar hasil encoding.</p>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3>Gambar 1 — asli</h3>
+          <label class="dropzone" data-slot="compareA">
+            <input type="file" id="compare-file-a" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif">
+            <span class="dz-title">Pilih atau seret gambar asli</span>
+            <span class="dz-hint">File yang dipakai sebelum encoding</span>
+          </label>
+          <figure class="preview" id="compareA-preview" hidden>
+            <canvas></canvas>
+            <figcaption></figcaption>
+          </figure>
+        </div>
+        <div class="card">
+          <h3>Gambar 2 — hasil encoding</h3>
+          <label class="dropzone" data-slot="compareB">
+            <input type="file" id="compare-file-b" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif">
+            <span class="dz-title">Pilih atau seret gambar hasil encoding</span>
+            <span class="dz-hint">File PNG hasil unduhan</span>
+          </label>
+          <figure class="preview" id="compareB-preview" hidden>
+            <canvas></canvas>
+            <figcaption></figcaption>
+          </figure>
+        </div>
+      </div>
+      <p class="alert" id="compare-status" role="status" hidden></p>
+      <button class="btn primary" id="compare-btn">Analisis Perbedaan</button>
+
+      <div id="compare-result" hidden>
+        <div class="grid stats">
+          <div class="stat"><span>MSE</span><strong id="stat-mse"></strong><small>0 = identik</small></div>
+          <div class="stat"><span>PSNR</span><strong id="stat-psnr"></strong><small>makin tinggi makin mirip</small></div>
+          <div class="stat"><span>Kemiripan piksel</span><strong id="stat-similarity"></strong><small>piksel yang identik</small></div>
+          <div class="stat"><span>Piksel berubah</span><strong id="stat-changed"></strong><small id="stat-detail"></small></div>
+        </div>
+        <p class="alert info" id="compare-summary"></p>
+
+        <div class="card">
+          <h3>Peta perbedaan</h3>
+          <div class="controls">
+            <label>Mode
+              <select id="diff-mode">
+                <option value="highlight">Sorot piksel berubah</option>
+                <option value="amplify">Selisih diperkuat</option>
+              </select>
+            </label>
+            <label id="gain-control" hidden>Penguatan <output id="gain-value">128×</output>
+              <input type="range" id="diff-gain" min="1" max="255" value="128">
+            </label>
+            <label class="check"><input type="checkbox" id="diff-zoom"> Perbesar area awal (8×)</label>
+          </div>
+          <div class="diff-wrap">
+            <canvas id="diff-canvas" aria-label="Peta perbedaan gambar"></canvas>
+          </div>
+          <p class="note" id="diff-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENJELASAN -->
+    <section class="card about">
+      <h2>Tentang metode LSB</h2>
+      <p>
+        <strong>Least Significant Bit (LSB)</strong> menyimpan data pada bit paling kecil dari setiap kanal warna.
+        Satu piksel memiliki kanal Merah, Hijau, dan Biru, masing-masing bernilai 0–255 (8 bit).
+        Mengganti bit terakhir hanya mengubah nilai paling banyak 1, sehingga hampir tidak terlihat oleh mata.
+      </p>
+      <div class="bits" aria-label="Contoh penyisipan bit">
+        <code>Merah asli&nbsp; 1011010<b>0</b> (180)</code>
+        <code>Bit pesan&nbsp;&nbsp; <b>1</b></code>
+        <code>Hasil&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 1011010<b>1</b> (181)</code>
+      </div>
+      <ul>
+        <li>Kapasitas: 3 bit per piksel, atau sekitar (lebar × tinggi × 3 ÷ 8) byte, dikurangi 12 byte header.</li>
+        <li>Hasil harus disimpan sebagai <strong>PNG</strong> (lossless). Kompresi JPG, resize, filter, atau kirim lewat aplikasi chat sebagai "foto" akan merusak pesan.</li>
+        <li>LSB <strong>menyembunyikan</strong> pesan, bukan mengenkripsinya. Jangan gunakan untuk data sangat rahasia.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="container">Semua pemrosesan dilakukan di browser Anda. Tidak ada data yang dikirim ke server.</footer>
+
+  <script src="js/stego.js"></script>
+  <script src="js/metrics.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
